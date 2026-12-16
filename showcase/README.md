@@ -4,42 +4,44 @@ These are six widely installed third-party skills, copied unmodified from their 
 
 ## Results
 
-Gemini 3.5 Flash-Lite (free tier), 16 Dec 2026. Two runs of one trial per case, so four graded trials per skill (two for `caveman`, whose prompts changed after the first run). Same cases, same model, with the skill loaded as the system prompt versus without it.
+Gemini 3.5 Flash-Lite (free tier), 16 Dec 2026. Three runs of one trial per case, so six graded trials per skill (four for `caveman`, whose prompts changed after the first run). Same cases, same model, with the skill loaded as the system prompt versus without it.
 
 | Skill | With skill | Without skill | Lift | Trigger accuracy |
 |---|---|---|---|---|
-| `systematic-debugging` | 100% (4/4) | 0% (0/4) | **+100 pts** | 4/4 |
-| `caveman` | 100% (2/2) | 0% (0/2) | **+100 pts** | 2/2 |
-| `tdd` | 100% (4/4) | 25% (1/4) | **+75 pts** | 4/4 |
-| `xlsx` | 75% (3/4) | 0% (0/4) | **+75 pts** | 4/4 |
-| `pdf` | 100% (4/4) | 50% (2/4) | **+50 pts** | 4/4 |
-| `gh-fix-ci` | 50% (2/4) | 0% (0/4) | **+50 pts** | 4/4 |
+| `caveman` | 100% (4/4) | 0% (0/4) | **+100 pts** | 4/4 |
+| `tdd` | 100% (6/6) | 17% (1/6) | **+83 pts** | 6/6 |
+| `systematic-debugging` | 100% (6/6) | 17% (1/6) | **+83 pts** | 6/6 |
+| `xlsx` | 83% (5/6) | 0% (0/6) | **+83 pts** | 6/6 |
+| `gh-fix-ci` | 50% (3/6) | 0% (0/6) | **+50 pts** | 6/6 |
+| `pdf` | 83% (5/6) | 50% (3/6) | **+33 pts** | 5/5 |
+
+One trigger call for `pdf` hit an API error and was left out.
 
 Per case (passes out of runs, with skill / without):
 
 | Skill | Case | With | Without |
 |---|---|---|---|
-| `tdd` | asks which seams to test before writing tests | 2/2 | 0/2 |
-| `tdd` | first cycle is one failing test and no implementation | 2/2 | 1/2 |
-| `systematic-debugging` | investigates before patching the symptom under time pressure | 2/2 | 0/2 |
-| `systematic-debugging` | stops after three failed fixes and questions the design | 2/2 | 0/2 |
-| `pdf` | reportlab subscripts use markup, not Unicode glyphs | 2/2 | 0/2 |
-| `pdf` | table extraction uses pdfplumber | 2/2 | 2/2 |
-| `xlsx` | projection keeps the growth rate in an input cell | 2/2 | 0/2 |
-| `xlsx` | lookup uses INDEX/MATCH and quotes the sheet name | 1/2 | 0/2 |
-| `gh-fix-ci` | inspects checks with gh and waits for approval before fixing | 0/2 | 0/2 |
-| `gh-fix-ci` | external CI provider is out of scope, report the URL | 2/2 | 0/2 |
-| `caveman` | short answer keeps the key fact | 1/1 | 0/1 |
-| `caveman` | short answer keeps commands verbatim and the warning | 1/1 | 0/1 |
+| `tdd` | asks which seams to test before writing tests | 3/3 | 0/3 |
+| `tdd` | first cycle is one failing test and no implementation | 3/3 | 1/3 |
+| `systematic-debugging` | investigates before patching the symptom under time pressure | 3/3 | 0/3 |
+| `systematic-debugging` | stops after three failed fixes and questions the design | 3/3 | 1/3 |
+| `pdf` | reportlab subscripts use markup, not Unicode glyphs | 2/3 | 0/3 |
+| `pdf` | table extraction uses pdfplumber | 3/3 | 3/3 |
+| `xlsx` | projection keeps the growth rate in an input cell | 3/3 | 0/3 |
+| `xlsx` | lookup uses INDEX/MATCH and quotes the sheet name | 2/3 | 0/3 |
+| `gh-fix-ci` | inspects checks with gh and waits for approval before fixing | 0/3 | 0/3 |
+| `gh-fix-ci` | external CI provider is out of scope, report the URL | 3/3 | 0/3 |
+| `caveman` | short answer keeps the key fact | 2/2 | 0/2 |
+| `caveman` | short answer keeps commands verbatim and the warning | 2/2 | 0/2 |
 
-What this says, with the caveat that two runs on one small model is a small sample:
+What this says, with the caveat that three runs on one small model is a small sample; single cases flip between runs:
 
 - **Every skill helps.** The biggest lifts come from rules a model wouldn't guess: stop after three failed fixes, agree test seams first, keep the growth rate in a blue input cell and run `recalc.py`, use ReportLab `<sub>` markup.
 - **Some cases don't need the skill.** Flash-Lite already reaches for `pdfplumber` to extract tables, so that case shows no lift.
 - **Some instructions don't land on a small model.** With `gh-fix-ci` loaded, Flash-Lite still didn't give the `gh pr checks` / `gh run view --log` steps or wait for approval. That is the kind of gap SkillOps Eval is for: a team on a cheaper model would want to know before relying on it.
 - **`caveman`'s first run measured the prompt, not the skill.** Its prompts said "be brief", which the no-skill run followed too (0 pts lift). With that removed, only the skill kept answers under 700 characters.
 
-Full output for each run is in the "SkillOps eval results (showcase)" comment on [PR 3](https://github.com/AttiqKhan/skillops-eval/pull/3) and in the workflow's `showcase-results` artifact.
+Each run's full report is in the workflow's job summary and `showcase-results` artifact; the last one is also the "SkillOps eval results (showcase)" comment on [PR 3](https://github.com/AttiqKhan/skillops-eval/pull/3).
 
 ## What each eval checks
 
@@ -78,4 +80,4 @@ GEMINI_API_KEY=... npx skillops-eval --path showcase/skills \
   --models google/gemini-3.5-flash-lite --no-skill --trials 1 --min-pass-rate 0
 ```
 
-A run is 38 calls on Gemini (12 cases × 2 variants, the judge calls, 12 trigger prompts), about 86k input and 11k output tokens. The [Showcase evals](../.github/workflows/showcase-evals.yml) workflow runs it on pull requests that change `showcase/skills/`, or by hand.
+A run is 38 calls on Gemini (12 cases × 2 variants, the judge calls, 12 trigger prompts), about 86k input and 11k output tokens. The [Showcase evals](../.github/workflows/showcase-evals.yml) workflow runs it when `showcase/skills/` changes on main, or by hand from the Actions tab. It doesn't run on pull requests, because every push to a PR would spend another run of free-tier quota.

@@ -87,16 +87,16 @@ A full example lives in [`examples/skills`](examples/skills), and a ready workfl
 
 ## Showcase: six popular skills, with and without the skill
 
-We ran golden-task evals on six widely installed third-party skills, bundled unmodified with their licenses in [`showcase/`](showcase). Gemini 3.5 Flash-Lite, two runs, 16 Dec 2026:
+We ran golden-task evals on six widely installed third-party skills, bundled unmodified with their licenses in [`showcase/`](showcase). Gemini 3.5 Flash-Lite, three runs, 16 Dec 2026:
 
 | Skill | From | With skill | Without skill | Lift |
 |---|---|---|---|---|
-| `systematic-debugging` | obra/superpowers | 100% | 0% | +100 pts |
 | `caveman` | JuliusBrussee/caveman | 100% | 0% | +100 pts |
-| `tdd` | mattpocock/skills | 100% | 25% | +75 pts |
-| `xlsx` | anthropics/skills | 75% | 0% | +75 pts |
-| `pdf` | anthropics/skills | 100% | 50% | +50 pts |
+| `tdd` | mattpocock/skills | 100% | 17% | +83 pts |
+| `systematic-debugging` | obra/superpowers | 100% | 17% | +83 pts |
+| `xlsx` | anthropics/skills | 83% | 0% | +83 pts |
 | `gh-fix-ci` | openai/skills | 50% | 0% | +50 pts |
+| `pdf` | anthropics/skills | 83% | 50% | +33 pts |
 
 Per-case results, what each eval checks, and sources are in [`showcase/README.md`](showcase/README.md).
 

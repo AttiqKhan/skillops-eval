@@ -1,10 +1,12 @@
 # Benchmarks six popular third-party skills (showcase/skills) with and without the
 # skill loaded. The numbers go in showcase/README.md. Free-tier Gemini quotas are
-# small, so this runs only when the showcase changes, or by hand.
+# small, so this runs only when the showcase skills change on main, or by hand.
+# Not on pull requests: every push to a PR would spend another run of quota.
 name: Showcase evals
 on:
-  pull_request:
-    paths: ["showcase/skills/**"]   # skills and evals, not the README
+  push:
+    branches: [main]
+    paths: ["showcase/skills/**"]
   workflow_dispatch:
     inputs:
       model:
