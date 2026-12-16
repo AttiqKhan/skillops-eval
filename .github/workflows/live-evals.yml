@@ -1,10 +1,13 @@
 # Runs the example skills on a real model. Needs a GEMINI_API_KEY repository secret
 # (a free key from Google AI Studio works). Without the secret the step is skipped.
 name: Live evals
+# Free-tier quotas are small, so this runs only when skills or the runner change.
 on:
   push:
     branches: [main]
+    paths: ["examples/**", "src/**", "dist/**", "action.yml"]
   pull_request:
+    paths: ["examples/**", "src/**", "dist/**", "action.yml"]
   workflow_dispatch:
 
 permissions:

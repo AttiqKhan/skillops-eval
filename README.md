@@ -95,7 +95,7 @@ For every skill folder that has evals, and for every model:
 | **base** | The skill as it is on the PR's base branch | Pull requests, when `SKILL.md` changed |
 | **none** | No skill | `compare-no-skill: true` |
 
-Each case runs `trials` times per variant. A trial passes when every assertion passes, and the pass rate is passed trials over all trials. A skill/model check fails when:
+Each case runs `trials` times per variant. A trial passes when every assertion passes, and the pass rate is passed trials over graded trials. Trials that hit an API error (rate limit, timeout) are left out and shown as warnings; if every call fails, the check fails as "could not evaluate". A skill/model check fails when:
 
 - the head pass rate is below `min-pass-rate` (default 0.8), or
 - the head pass rate is more than `max-regression` (default 0.15) below base, or
@@ -111,7 +111,7 @@ Put cases in `evals.yaml` (or `evals.yml`, `evals.json`, or any YAML/JSON files 
 
 | Field | Meaning |
 |---|---|
-| `defaults.trials` | Trials per case for this skill (overrides the Action's `trials`) |
+| `defaults.trials` | Trials per case for this skill, used when the Action's `trials` is empty |
 | `cases[].name` | Label shown in reports |
 | `cases[].prompt` | The user message |
 | `cases[].files` | Files in the skill folder appended to the prompt |
@@ -185,7 +185,7 @@ npm run build     # bundles to dist/index.js (commit it; the Action runs from di
 
 Releases: bump `version` in `package.json` and merge to main. The Release workflow tags `vX.Y.Z`, publishes the GitHub release and moves the major tag (`v0`).
 
-Live evals: add a `GEMINI_API_KEY` repository secret and the Live evals workflow runs the examples on Gemini on every push to main and on pull requests.
+Live evals: add a `GEMINI_API_KEY` repository secret and the Live evals workflow runs the examples on Gemini when skills or the runner change (about 14 calls, inside the free tier).
 
 ## Roadmap
 

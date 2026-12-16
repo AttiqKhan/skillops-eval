@@ -165,6 +165,9 @@ export function verdict(result, { minPassRate, maxRegression }) {
     if (v.errors && v.passRate != null)
       warnings.push(`${v.errors} of ${v.trials} ${name} trials hit API errors and were left out (${v.firstError})`);
   }
+  for (const [name, t] of Object.entries(result.trigger ?? {})) {
+    if (t.errors) warnings.push(`${t.errors} ${name} trigger prompts hit API errors and were left out`);
+  }
   if (head != null && head < minPassRate)
     problems.push(`pass rate ${pct(head)} is below the minimum ${pct(minPassRate)}`);
   if (head != null && base != null && base - head > maxRegression)
