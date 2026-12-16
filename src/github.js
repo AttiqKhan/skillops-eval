@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { commentMarker } from "./report.js";
 
 /** Create or update the single SkillOps comment on the pull request. */
-export async function upsertPrComment({ token, repo, prNumber, body, id = "", apiUrl = "https://api.github.com" }) {
+export async function upsertPrComment({ token, repo, prNumber, body, id = "", createIfMissing = true, apiUrl = "https://api.github.com" }) {
   const marker = commentMarker(id);
   const headers = {
     authorization: `Bearer ${token}`,
@@ -18,6 +18,7 @@ export async function upsertPrComment({ token, repo, prNumber, body, id = "", ap
     existing = list.find((c) => c.body?.split("\n")[0].trim() === marker);
     if (list.length < 100) break;
   }
+  if (!existing && !createIfMissing) return;
   const url = existing
     ? `${apiUrl}/repos/${repo}/issues/comments/${existing.id}`
     : `${apiUrl}/repos/${repo}/issues/${prNumber}/comments`;

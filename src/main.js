@@ -194,9 +194,10 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
     setOutput("failed", String(failed));
     setOutput("passed", String(rows.length - failed));
     const pr = prNumberFromEvent(env);
+    // A PR that touches no evaluated skill gets no comment, unless one exists to update.
     if (opts.comment && pr && opts.token && env.GITHUB_REPOSITORY) {
       try {
-        await upsertPrComment({ token: opts.token, repo: env.GITHUB_REPOSITORY, prNumber: pr, body: md, id: opts.commentId, apiUrl: env.GITHUB_API_URL });
+        await upsertPrComment({ token: opts.token, repo: env.GITHUB_REPOSITORY, prNumber: pr, body: md, id: opts.commentId, createIfMissing: rows.length > 0, apiUrl: env.GITHUB_API_URL });
       } catch (err) {
         console.log(`::warning::Could not post the PR comment: ${err.message}`);
       }

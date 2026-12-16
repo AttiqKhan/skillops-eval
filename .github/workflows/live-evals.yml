@@ -29,6 +29,7 @@ jobs:
           models: google/gemini-3.8-flash
           gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
           compare-no-skill: "true"
+          only-changed: "false"   # the examples are the fixed benchmark, so run them on every PR
           trials: "2"
           concurrency: "2"
           comment-id: gemini
