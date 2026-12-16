@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateSkill, verdict, pool } from "../src/runner.js";
+import { evaluateSkill, verdict, pool, guardProvider } from "../src/runner.js";
 
 const entry = (cases, triggers = []) => ({ dir: "/nonexistent", suite: { cases, triggers, defaults: {} } });
 const skill = { name: "demo", description: "Formats greetings.", body: "Always start with HELLO." };
@@ -56,13 +56,35 @@ test("flags a regression against base", async () => {
   assert.match(v.problems[0], /regressed from 100% to 0%/);
 });
 
-test("errors and refusals count as failures", async () => {
-  const broken = { id: "x/y", complete: async () => { throw new Error("boom"); } };
-  const refuser = { id: "x/z", complete: async () => ({ text: "", refused: true }) };
+test("refusals fail a trial; API errors are left out of the pass rate", async () => {
   const cases = [{ name: "c", prompt: "p", assert: [{ type: "contains", value: "a" }] }];
-  for (const provider of [broken, refuser]) {
-    const res = await evaluateSkill({ entry: entry(cases), provider, judge: null, variants: { head: skill }, trials: 1, concurrency: 1, allSkills: [] });
-    assert.equal(res.variants.head.passRate, 0);
-    assert.ok(res.variants.head.cases[0].failures[0].match(/boom|refused/));
-  }
+  const refuser = { id: "x/z", complete: async () => ({ text: "", refused: true }) };
+  let res = await evaluateSkill({ entry: entry(cases), provider: refuser, judge: null, variants: { head: skill }, trials: 1, concurrency: 1, allSkills: [] });
+  assert.equal(res.variants.head.passRate, 0);
+  assert.match(res.variants.head.cases[0].failures[0], /refused/);
+
+  const broken = { id: "x/y", complete: async () => { throw new Error("boom"); } };
+  res = await evaluateSkill({ entry: entry(cases), provider: broken, judge: null, variants: { head: skill }, trials: 2, concurrency: 1, allSkills: [] });
+  assert.equal(res.variants.head.passRate, null);
+  assert.equal(res.variants.head.errors, 2);
+  assert.equal(res.usage.errors, 2);
+  const v = verdict(res, { minPassRate: 0.8, maxRegression: 0.1 });
+  assert.equal(v.ok, false);
+  assert.match(v.problems[0], /could not evaluate.*boom/);
+
+  let n = 0;
+  const flaky = { id: "x/f", complete: async () => { if (n++ === 0) throw new Error("timeout"); return { text: "a" }; } };
+  res = await evaluateSkill({ entry: entry(cases), provider: flaky, judge: null, variants: { head: skill }, trials: 3, concurrency: 1, allSkills: [] });
+  assert.equal(res.variants.head.passRate, 1);
+  const v2 = verdict(res, { minPassRate: 0.8, maxRegression: 0.1 });
+  assert.equal(v2.ok, true);
+  assert.match(v2.warnings[0], /1 of 3 head trials hit API errors/);
+});
+
+test("guardProvider stops calling after a quota error", async () => {
+  let calls = 0;
+  const p = guardProvider({ id: "x/q", complete: async () => { calls++; throw new Error("429 limit: 20 requests per day"); } });
+  await assert.rejects(p.complete({}), /per day/);
+  await assert.rejects(p.complete({}), /quota exhausted earlier/);
+  assert.equal(calls, 1);
 });

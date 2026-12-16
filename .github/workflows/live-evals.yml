@@ -31,7 +31,7 @@ jobs:
         uses: ./
         with:
           path: examples
-          models: google/gemini-3.8-flash
+          models: google/gemini-3.5-flash-lite   # free tier: about 13 calls per run
           gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
           compare-no-skill: "true"
           only-changed: "false"   # the examples are the fixed benchmark, so run them on every PR

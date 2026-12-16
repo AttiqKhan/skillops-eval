@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { discover } from "./config.js";
 import { parseSkill, referencedFiles } from "./skill.js";
 import { createProvider } from "./providers/index.js";
-import { evaluateSkill, verdict } from "./runner.js";
+import { evaluateSkill, verdict, guardProvider } from "./runner.js";
 import { renderMarkdown, renderConsole } from "./report.js";
 import { ensureBaseRef, showAtRef, changedFiles } from "./git.js";
 import { upsertPrComment, prNumberFromEvent, setOutput, appendSummary } from "./github.js";
@@ -13,7 +13,7 @@ const DEFAULTS = {
   path: ".",
   models: "anthropic/claude-opus-5-5",
   judge: "",
-  trials: "3",
+  trials: "",
   "min-pass-rate": "0.8",
   "max-regression": "0.15",
   concurrency: "4",
@@ -32,7 +32,7 @@ Usage: skillops-eval [options]
   --models <list>         Comma-separated provider/model list
                           (default anthropic/claude-opus-5-5; also openai/<id>, google/<id>, mock/skill-follower)
   --judge <model>         Model for llm-rubric assertions (default: first model)
-  --trials <n>            Runs per case (default 3)
+  --trials <n>            Runs per case (default: the eval file's defaults.trials, else 3)
   --min-pass-rate <0-1>   Fail below this pass rate (default 0.8)
   --max-regression <0-1>  Fail if pass rate drops more than this vs base (default 0.15)
   --base <ref>            Compare against SKILL.md at this git ref, e.g. origin/main
@@ -107,7 +107,7 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
   const root = path.resolve(opts.path);
   const minPassRate = Number(opts["min-pass-rate"]);
   const maxRegression = Number(opts["max-regression"]);
-  const trials = Math.max(1, parseInt(opts.trials, 10));
+  const trials = opts.trials ? Math.max(1, parseInt(opts.trials, 10)) : undefined;
   const concurrency = Math.max(1, parseInt(opts.concurrency, 10));
   const skipped = [];
 
@@ -140,13 +140,13 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
   const providers = [];
   for (const spec of models) {
     const p = createProvider(spec, env, { effort: opts.effort || undefined });
-    if (p.provider) providers.push(p.provider);
+    if (p.provider) providers.push(guardProvider(p.provider));
     else skipped.push(p.skipped);
   }
   let judge = null;
   if (opts.judge) {
     const j = createProvider(opts.judge, env, { effort: opts.effort || undefined });
-    judge = j.provider;
+    judge = j.provider && guardProvider(j.provider);
     if (!judge) skipped.push(`judge ${j.skipped}`);
   } else judge = providers[0] ?? null;
 
@@ -179,8 +179,13 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
   }
 
   const usage = rows.reduce(
-    (u, r) => ({ input: u.input + r.result.usage.input, output: u.output + r.result.usage.output, calls: u.calls + r.result.usage.calls }),
-    { input: 0, output: 0, calls: 0 },
+    (u, r) => ({
+      input: u.input + r.result.usage.input,
+      output: u.output + r.result.usage.output,
+      calls: u.calls + r.result.usage.calls,
+      errors: u.errors + r.result.usage.errors,
+    }),
+    { input: 0, output: 0, calls: 0, errors: 0 },
   );
   const runResult = { rows, skipped, usage, baseRef, options: { models, trials, minPassRate, maxRegression } };
   fs.writeFileSync(opts.output, JSON.stringify(runResult, null, 2));

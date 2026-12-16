@@ -142,7 +142,7 @@ Put cases in `evals.yaml` (or `evals.yml`, `evals.json`, or any YAML/JSON files 
 | `path` | `.` | Folder searched (recursively) for `SKILL.md` |
 | `models` | `anthropic/claude-opus-5-5` | Comma- or newline-separated `provider/model` list |
 | `judge-model` | first model | Grades `llm-rubric` |
-| `trials` | `3` | Runs per case per variant |
+| `trials` | eval file, else `3` | Runs per case per variant; overrides `defaults.trials` |
 | `min-pass-rate` | `0.8` | Fail below this |
 | `max-regression` | `0.15` | Fail when the drop vs base is larger |
 | `compare-base` | `true` | Run the base branch version on PRs |

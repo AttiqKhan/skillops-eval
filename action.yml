@@ -16,8 +16,8 @@ inputs:
     description: Model that grades llm-rubric assertions. Defaults to the first model in `models`.
     default: ""
   trials:
-    description: Runs per case per variant. More trials give steadier pass rates.
-    default: "3"
+    description: Runs per case per variant. Empty uses each eval file's defaults.trials, else 3. More trials give steadier pass rates.
+    default: ""
   min-pass-rate:
     description: Fail when a skill's pass rate on a model is below this (0 to 1).
     default: "0.8"
