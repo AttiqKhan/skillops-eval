@@ -1,6 +1,29 @@
 # SkillOps Eval
 
+[![CI](https://github.com/AttiqKhan/skillops-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/AttiqKhan/skillops-eval/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AttiqKhan/skillops-eval)](https://github.com/AttiqKhan/skillops-eval/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 **CI for Agent Skills.** A GitHub Action and CLI that runs golden-task evals on your `SKILL.md` files across Claude, OpenAI and Gemini models, and fails the pull request when a skill change makes things worse.
+
+It is not another skills registry. It sits on top of wherever your skills already live (`.claude/skills`, `.codex/skills`, `.github/skills`, a monorepo folder, a dedicated skills repo, or a checkout of a registry) and tells you whether each skill actually works.
+
+## Does your skill actually help?
+
+We ran six widely installed third-party skills with and without the skill loaded (Gemini 3.5 Flash-Lite, three runs, 16 Dec 2026):
+
+| Skill | From | With skill | Without skill | Lift |
+|---|---|---|---|---|
+| `caveman` | JuliusBrussee/caveman | 100% | 0% | +100 pts |
+| `tdd` | mattpocock/skills | 100% | 17% | +83 pts |
+| `systematic-debugging` | obra/superpowers | 100% | 17% | +83 pts |
+| `xlsx` | anthropics/skills | 83% | 0% | +83 pts |
+| `gh-fix-ci` | openai/skills | 50% | 0% | +50 pts |
+| `pdf` | anthropics/skills | 83% | 50% | +33 pts |
+
+Every skill helped, but not equally: half of `gh-fix-ci`'s instructions didn't land on a small model, and Flash-Lite already did part of the `pdf` skill's job on its own. That is what this tool is for. Per-case results, what each eval checks, and sources are in [`showcase/`](showcase/README.md).
+
+## Why
 
 Skills are prompts that ship to every agent on your team. A one-line edit to a `SKILL.md` can quietly break the output format, stop the skill from loading, or make a cheaper model ignore it. SkillOps Eval catches that before merge:
 
@@ -11,7 +34,19 @@ Skills are prompts that ship to every agent on your team. A one-line edit to a `
 - **Many models.** Run the same suite on several models at once (`anthropic/…`, `openai/…`, `google/…`, or any OpenAI-compatible endpoint).
 - **One PR comment.** Results are posted as a single comment that updates on each push, plus the job summary and a JSON file.
 
-It works with skills wherever you keep them: `.claude/skills`, `.codex/skills`, a monorepo folder, or a dedicated skills repo.
+## Try it in 30 seconds (no API key)
+
+```bash
+git clone https://github.com/AttiqKhan/skillops-eval && cd skillops-eval
+node dist/index.js --path examples --models mock/skill-follower --no-skill --trials 1
+```
+
+The mock model follows whatever skill it is given, so you can see the report format offline. Swap in a real model and key when you're ready:
+
+```bash
+GEMINI_API_KEY=... node dist/index.js --path showcase/skills \
+  --models google/gemini-3.5-flash-lite --no-skill --trials 1 --min-pass-rate 0
+```
 
 ## Quick start
 
@@ -84,21 +119,6 @@ jobs:
 | ✅ | `commit-message` | `anthropic/claude-opus-5-5` | 100% | 100% → 100% (+0 pts) | +67 pts | 4/4 (base 4/4) |
 
 A full example lives in [`examples/skills`](examples/skills), and a ready workflow in [`docs/example-workflow.yml`](docs/example-workflow.yml).
-
-## Showcase: six popular skills, with and without the skill
-
-We ran golden-task evals on six widely installed third-party skills, bundled unmodified with their licenses in [`showcase/`](showcase). Gemini 3.5 Flash-Lite, three runs, 16 Dec 2026:
-
-| Skill | From | With skill | Without skill | Lift |
-|---|---|---|---|---|
-| `caveman` | JuliusBrussee/caveman | 100% | 0% | +100 pts |
-| `tdd` | mattpocock/skills | 100% | 17% | +83 pts |
-| `systematic-debugging` | obra/superpowers | 100% | 17% | +83 pts |
-| `xlsx` | anthropics/skills | 83% | 0% | +83 pts |
-| `gh-fix-ci` | openai/skills | 50% | 0% | +50 pts |
-| `pdf` | anthropics/skills | 83% | 50% | +33 pts |
-
-Per-case results, what each eval checks, and sources are in [`showcase/README.md`](showcase/README.md).
 
 ## How it works
 
@@ -181,13 +201,14 @@ Outputs: `passed`, `failed`, `results-file`.
 
 ## CLI
 
+Run it from any repo with Node 20 or later, straight from GitHub:
+
 ```bash
-npx skillops-eval --path .claude/skills --models anthropic/claude-opus-5-5 --no-skill
-npx skillops-eval --path skills --base origin/main --only-changed
-npx skillops-eval --path examples --models mock/skill-follower --no-skill   # offline demo
+npx github:AttiqKhan/skillops-eval --path .claude/skills --models anthropic/claude-opus-5-5 --no-skill
+npx github:AttiqKhan/skillops-eval --path skills --base origin/main --only-changed
 ```
 
-Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY` as needed. Run `npx skillops-eval --help` for all flags. The exit code is 1 when a check fails.
+Set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY` as needed. Add `--help` for all flags. The exit code is 1 when a check fails.
 
 ## Development
 

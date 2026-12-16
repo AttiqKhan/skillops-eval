@@ -76,7 +76,7 @@ Every skill folder keeps its upstream license file. `SKILL.md` and the files nex
 ## Run it yourself
 
 ```bash
-GEMINI_API_KEY=... npx skillops-eval --path showcase/skills \
+GEMINI_API_KEY=... npx github:AttiqKhan/skillops-eval --path showcase/skills \
   --models google/gemini-3.5-flash-lite --no-skill --trials 1 --min-pass-rate 0
 ```
 
