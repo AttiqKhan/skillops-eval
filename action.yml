@@ -16,8 +16,8 @@ inputs:
     description: Model that grades llm-rubric assertions. Defaults to the first model in `models`.
     default: ""
   trials:
-    description: Runs per case per variant. More trials give steadier pass rates.
-    default: "3"
+    description: Runs per case per variant. Empty uses each eval file's defaults.trials, else 3. More trials give steadier pass rates.
+    default: ""
   min-pass-rate:
     description: Fail when a skill's pass rate on a model is below this (0 to 1).
     default: "0.8"
@@ -54,6 +54,9 @@ inputs:
   comment:
     description: Post or update one results comment on the pull request.
     default: "true"
+  comment-id:
+    description: Name for this run's PR comment. Give each SkillOps step in a repo its own id so their comments don't overwrite each other.
+    default: ""
   github-token:
     description: Token used to post the PR comment. Needs pull-requests write.
     default: ${{ github.token }}

@@ -30,4 +30,5 @@ jobs:
           models: mock/skill-follower
           compare-no-skill: "true"
           trials: "1"
+          comment-id: mock
           min-pass-rate: "0"   # the mock demo checks the plumbing, not quality; regressions vs base still fail

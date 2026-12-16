@@ -1,0 +1,36 @@
+# Publishes a release when main has a package.json version that isn't tagged yet.
+# Creates tag vX.Y.Z with a GitHub release, and moves the major tag (v0, v1, ...)
+# so `uses: AttiqKhan/skillops-eval@v0` always gets the newest compatible version.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Tag and publish if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(node -p 'require("./package.json").version')"
+          major="${version%%.*}"
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            echo "$version already exists, nothing to do."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$version" -m "$version"
+          git tag -fa "$major" -m "$major -> $version"
+          git push origin "$version"
+          git push -f origin "$major"
+          gh release create "$version" --title "$version" --generate-notes --latest

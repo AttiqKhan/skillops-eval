@@ -1,12 +1,12 @@
 import { pct } from "./runner.js";
 
-export const COMMENT_MARKER = "<!-- skillops-eval -->";
+export const commentMarker = (id = "") => (id ? `<!-- skillops-eval:${id} -->` : "<!-- skillops-eval -->");
 
 const signed = (d) => (d == null ? "" : `${d >= 0 ? "+" : ""}${Math.round(d * 100)} pts`);
 
 /** Markdown report for the PR comment and the job summary. */
-export function renderMarkdown(run) {
-  const lines = [COMMENT_MARKER, "## SkillOps eval results", ""];
+export function renderMarkdown(run, { id = "" } = {}) {
+  const lines = [commentMarker(id), `## SkillOps eval results${id ? ` (${id})` : ""}`, ""];
   const failing = run.rows.filter((r) => !r.verdict.ok);
   lines.push(
     failing.length
@@ -28,21 +28,24 @@ export function renderMarkdown(run) {
     lines.push(`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`);
     for (const r of run.rows) {
       const v = r.result.variants;
-      const cells = [r.verdict.ok ? "✅" : "❌", `\`${r.skill}\``, `\`${r.result.model}\``, pct(v.head?.passRate)];
+      const icon = !r.verdict.ok ? "❌" : r.verdict.warnings.length ? "⚠️" : "✅";
+      const cells = [icon, `\`${r.skill}\``, `\`${r.result.model}\``, pct(v.head?.passRate)];
       if (showBase) cells.push(v.base ? `${pct(v.base.passRate)} → ${pct(v.head.passRate)} (${signed(r.verdict.delta)})` : "new");
       if (showNone) cells.push(v.none ? signed(r.verdict.lift) : "");
       if (showTrig) {
         const t = r.result.trigger;
-        cells.push(t ? `${t.head.correct}/${t.head.total}${t.base ? ` (base ${t.base.correct}/${t.base.total})` : ""}` : "");
+        const fmt = (x) => (x.total ? `${x.correct}/${x.total}` : "error");
+        cells.push(t ? `${fmt(t.head)}${t.base ? ` (base ${fmt(t.base)})` : ""}` : "");
       }
       lines.push(`| ${cells.join(" | ")} |`);
     }
     lines.push("");
   }
 
-  for (const r of failing) {
-    lines.push(`### ❌ \`${r.skill}\` on \`${r.result.model}\``, "");
-    for (const p of r.verdict.problems) lines.push(`- ${p}`);
+  for (const r of run.rows.filter((r) => !r.verdict.ok || r.verdict.warnings.length)) {
+    lines.push(`### ${r.verdict.ok ? "⚠️" : "❌"} \`${r.skill}\` on \`${r.result.model}\``, "");
+    for (const p of r.verdict.problems) lines.push(`- ${esc(p)}`);
+    for (const w of r.verdict.warnings) lines.push(`- ⚠️ ${esc(w)}`);
     lines.push("");
   }
 
@@ -56,13 +59,14 @@ export function renderMarkdown(run) {
       r.result.variants.head.cases.forEach((c, i) => {
         const b = r.result.variants.base?.cases[i];
         const n = r.result.variants.none?.cases[i];
-        const cells = [esc(c.name), `${c.passes}/${c.trials}`];
-        if (r.result.variants.base) cells.push(b ? `${b.passes}/${b.trials}` : "");
-        if (r.result.variants.none) cells.push(n ? `${n.passes}/${n.trials}` : "");
+        const score = (x) => (x ? `${x.passes}/${x.trials - x.errors}${x.errors ? ` (+${x.errors} errors)` : ""}` : "");
+        const cells = [esc(c.name), score(c)];
+        if (r.result.variants.base) cells.push(score(b));
+        if (r.result.variants.none) cells.push(score(n));
         cells.push(esc(c.failures.join("; ")));
         lines.push(`| ${cells.join(" | ")} |`);
       });
-      const wrong = r.result.trigger?.head.runs.filter((x) => !x.correct) ?? [];
+      const wrong = r.result.trigger?.head.runs.filter((x) => !x.correct && !x.error) ?? [];
       if (wrong.length) {
         lines.push("", "Trigger misses:");
         for (const w of wrong)
@@ -80,7 +84,7 @@ export function renderMarkdown(run) {
   }
   const u = run.usage;
   lines.push(
-    `<sub>${u.calls} model calls · ${u.input.toLocaleString("en-US")} input / ${u.output.toLocaleString("en-US")} output tokens · ` +
+    `<sub>${u.calls} model calls${u.errors ? ` (${u.errors} failed)` : ""} · ${u.input.toLocaleString("en-US")} input / ${u.output.toLocaleString("en-US")} output tokens · ` +
       `[skillops-eval](https://github.com/AttiqKhan/skillops-eval)</sub>`,
   );
   return lines.join("\n");
@@ -101,7 +105,8 @@ export function renderConsole(run) {
     if (r.result.trigger) line += `  trigger ${r.result.trigger.head.correct}/${r.result.trigger.head.total}`;
     out.push(line);
     for (const p of r.verdict.problems) out.push(`      - ${p}`);
-    for (const c of v.head.cases.filter((c) => c.passes < c.trials))
+    for (const w of r.verdict.warnings) out.push(`      ! ${w}`);
+    for (const c of v.head.cases.filter((c) => c.passes < c.trials - c.errors))
       out.push(`      case "${c.name}": ${c.passes}/${c.trials}  ${c.failures.join("; ")}`);
   }
   for (const s of run.skipped) out.push(`SKIP  ${s}`);
