@@ -1,0 +1,27 @@
+# Copy to .github/workflows/skill-evals.yml in the repository that holds your skills.
+name: Skill evals
+on:
+  pull_request:
+    paths:
+      - "**/SKILL.md"
+      - "**/evals.yaml"
+      - "**/evals/**"
+      - "**/references/**"
+
+permissions:
+  contents: read
+  pull-requests: write   # lets the Action post its results comment
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: AttiqKhan/skillops-eval@v0
+        with:
+          path: .claude/skills
+          models: |
+            anthropic/claude-opus-5-5
+            anthropic/claude-haiku-5-5
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          compare-no-skill: "true"

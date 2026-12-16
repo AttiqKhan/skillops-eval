@@ -1,0 +1,44 @@
+{
+  "name": "skillops-eval",
+  "version": "0.1.0",
+  "description": "CI for Agent Skills: golden-task evals for SKILL.md across Claude, OpenAI and Gemini, as a GitHub Action and CLI.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": {
+    "skillops-eval": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --platform=node --target=node20 --format=esm --outfile=dist/index.js --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\" --minify --legal-comments=none",
+    "test": "node --test test/*.test.js",
+    "demo": "node src/index.js --path examples --models mock/skill-follower --no-skill --trials 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AttiqKhan/skillops-eval.git"
+  },
+  "keywords": [
+    "agent-skills",
+    "skill.md",
+    "claude-code",
+    "evals",
+    "github-action",
+    "llm",
+    "ci"
+  ],
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@google/genai": "^3.10.0",
+    "openai": "^7.76.0",
+    "yaml": "^2.9.1",
+    "esbuild": "^0.28.2"
+  }
+}

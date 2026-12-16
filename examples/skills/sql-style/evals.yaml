@@ -1,0 +1,17 @@
+cases:
+  - name: comma join becomes explicit JOIN
+    prompt: "format this: select o.id, c.name from orders o, customers c where c.id = o.customer_id and o.status='paid'"
+    assert:
+      - type: contains
+        value: ["SELECT", "FROM", "JOIN"]
+      - type: regex
+        value: '\bON\b'
+      - type: not-regex
+        value: 'FROM\s+\w+(\s+(AS\s+)?\w+)?\s*,'
+        flags: i
+
+triggers:
+  - prompt: Please format this SQL query for me
+    expect: true
+  - prompt: Write a commit message for my change
+    expect: false

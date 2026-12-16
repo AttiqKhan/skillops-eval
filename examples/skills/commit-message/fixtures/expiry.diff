@@ -1,0 +1,6 @@
+--- a/src/auth/refresh.ts
++++ b/src/auth/refresh.ts
+@@ -12,7 +12,7 @@ export function isRefreshTokenValid(token: RefreshToken): boolean {
+-  return token.expiresAt > Date.now() / 1000;
++  return token.expiresAt * 1000 > Date.now();
+ }

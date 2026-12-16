@@ -1,0 +1,77 @@
+name: SkillOps Eval
+description: Golden-task evals for Agent Skills (SKILL.md). Catch skill regressions across Claude, OpenAI and Gemini on every pull request.
+author: SkillOps
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  path:
+    description: Folder to search for SKILL.md files. Each skill with an evals.yaml (or evals/ folder) is evaluated.
+    default: "."
+  models:
+    description: Comma- or newline-separated provider/model list, e.g. "anthropic/claude-opus-5-5, openai/<model>, google/<model>".
+    default: anthropic/claude-opus-5-5
+  judge-model:
+    description: Model that grades llm-rubric assertions. Defaults to the first model in `models`.
+    default: ""
+  trials:
+    description: Runs per case per variant. More trials give steadier pass rates.
+    default: "3"
+  min-pass-rate:
+    description: Fail when a skill's pass rate on a model is below this (0 to 1).
+    default: "0.8"
+  max-regression:
+    description: On pull requests, fail when the pass rate or trigger accuracy drops by more than this vs the base branch (0 to 1).
+    default: "0.15"
+  compare-base:
+    description: On pull requests, also run the base branch version of each changed SKILL.md and report the difference.
+    default: "true"
+  compare-no-skill:
+    description: Also run every case with no skill loaded, to measure how much the skill helps.
+    default: "false"
+  only-changed:
+    description: On pull requests, evaluate only skills whose folder changed.
+    default: "true"
+  concurrency:
+    description: Parallel model calls.
+    default: "4"
+  effort:
+    description: Claude effort level (low, medium, high, xhigh, max). Empty uses the model default.
+    default: ""
+  anthropic-api-key:
+    description: Anthropic API key, for anthropic/* models.
+    default: ""
+  openai-api-key:
+    description: OpenAI API key, for openai/* models.
+    default: ""
+  openai-base-url:
+    description: Base URL for an OpenAI-compatible endpoint (OpenRouter, vLLM, a gateway).
+    default: ""
+  gemini-api-key:
+    description: Gemini API key, for google/* models.
+    default: ""
+  comment:
+    description: Post or update one results comment on the pull request.
+    default: "true"
+  github-token:
+    description: Token used to post the PR comment. Needs pull-requests write.
+    default: ${{ github.token }}
+  fail-on-missing-keys:
+    description: Fail instead of warning when no model can run because API keys are missing (for example on fork PRs).
+    default: "false"
+  output:
+    description: Path of the JSON results file.
+    default: skillops-eval-results.json
+
+outputs:
+  results-file:
+    description: Absolute path of the JSON results file.
+  passed:
+    description: Number of skill/model checks that passed.
+  failed:
+    description: Number of skill/model checks that failed.
+
+runs:
+  using: node24
+  main: dist/index.js

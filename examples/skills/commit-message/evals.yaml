@@ -1,0 +1,38 @@
+# Golden tasks for the commit-message skill.
+# Each case runs `trials` times per model; a case passes a trial when every assertion passes.
+defaults:
+  trials: 3
+
+cases:
+  - name: bug fix diff gets a fix(auth) subject
+    prompt: Write a commit message for this diff.
+    files: [fixtures/expiry.diff]
+    assert:
+      - type: regex
+        value: '^fix\(auth\): \S.{0,60}$'
+        flags: m
+      - type: not-regex
+        value: '^fix\(auth\):.*\.$'
+        flags: m
+      - type: not-contains
+        value: "```"
+      - type: llm-rubric
+        value: The body explains why the change was needed, e.g. that it mentions "expired" tokens.
+
+  - name: no preamble before the message
+    prompt: I renamed the README section "Setup" to "Getting started". Commit message please.
+    assert:
+      - type: regex
+        value: '^(docs|chore|fix)(\([a-z-]+\))?: '
+      - type: not-icontains
+        value: ["here is", "here's"]
+
+triggers:
+  - prompt: Can you write the commit message for my staged changes?
+    expect: true
+  - prompt: Write a commit message for this diff
+    expect: true
+  - prompt: Explain what git rebase does
+    expect: false
+  - prompt: Format this SQL query
+    expect: false
