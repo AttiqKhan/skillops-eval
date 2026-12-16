@@ -1,30 +1,18 @@
 import { GoogleGenAI } from "@google/genai";
 
 export function googleProvider(model, opts = {}) {
-  const ai = new GoogleGenAI(opts.apiKey ? { apiKey: opts.apiKey } : {});
+  // The SDK retries 429/5xx itself; keep attempts and waits bounded so a
+  // free-tier quota can't stall a CI job for long.
+  const httpOptions = { timeout: 120_000, retryOptions: { attempts: 3, maxDelay: 20 } };
+  const ai = new GoogleGenAI(opts.apiKey ? { apiKey: opts.apiKey, httpOptions } : { httpOptions });
   return {
     id: `google/${model}`,
     async complete({ system, prompt }) {
-      const res = await withRetry(() =>
-        ai.interactions.create({ model, system_instruction: system, input: prompt }),
-      );
+      const res = await ai.interactions.create({ model, system_instruction: system, input: prompt });
       return {
         text: res.output_text ?? "",
         usage: { input: res.usage?.total_input_tokens ?? 0, output: res.usage?.total_output_tokens ?? 0 },
       };
     },
   };
-}
-
-async function withRetry(fn, attempts = 4) {
-  for (let i = 0; ; i++) {
-    try {
-      return await fn();
-    } catch (err) {
-      const status = err?.status ?? err?.code;
-      const retriable = status === 429 || (status >= 500 && status < 600);
-      if (!retriable || i >= attempts - 1) throw err;
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
-    }
-  }
 }

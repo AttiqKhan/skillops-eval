@@ -172,6 +172,7 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
         concurrency,
         allSkills,
         baseReferences,
+        log: (m) => log(opts, m),
       });
       rows.push({ skill: e.skill.name, dir: path.relative(process.cwd(), e.dir), result, verdict: verdict(result, { minPassRate, maxRegression }) });
     }

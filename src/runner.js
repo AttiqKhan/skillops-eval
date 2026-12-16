@@ -20,7 +20,7 @@ export async function pool(items, limit, fn) {
  * variants: { head: skill, base?: skill|null, none?: true }
  * Returns per-variant pass rates, per-case detail and trigger accuracy.
  */
-export async function evaluateSkill({ entry, provider, judge, variants, trials, concurrency, allSkills, baseReferences }) {
+export async function evaluateSkill({ entry, provider, judge, variants, trials, concurrency, allSkills, baseReferences, log = () => {} }) {
   const usage = { input: 0, output: 0, calls: 0 };
   const track = (res) => {
     usage.input += res.usage?.input ?? 0;
@@ -55,9 +55,11 @@ export async function evaluateSkill({ entry, provider, judge, variants, trials, 
       }
       return { ...job, pass: failures.length === 0, failures, output: res.text };
     } catch (err) {
+      log(`  ${job.variant} "${c.name}" trial ${job.t + 1}: error: ${err.message}`);
       return { ...job, pass: false, failures: [`error: ${err.message}`], output: "", error: true };
     }
   });
+  log(`  ${outcomes.filter((o) => o.pass).length}/${outcomes.length} case trials passed`);
 
   const result = { model: provider.id, variants: {}, usage };
   for (const variant of Object.keys(systems)) {

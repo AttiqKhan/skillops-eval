@@ -11,9 +11,14 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: live-evals-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   gemini:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
     steps:
@@ -30,6 +35,6 @@ jobs:
           gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
           compare-no-skill: "true"
           only-changed: "false"   # the examples are the fixed benchmark, so run them on every PR
-          trials: "2"
+          trials: "1"
           concurrency: "2"
           comment-id: gemini
