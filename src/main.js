@@ -72,6 +72,7 @@ function readOptions(argv, env) {
       "only-changed": isPr && input("only-changed") !== "false",
       output: input("output") || DEFAULTS.output,
       comment: input("comment") !== "false",
+      commentId: input("comment-id"),
       token: input("github-token"),
       failOnMissingKeys: input("fail-on-missing-keys") === "true",
     };
@@ -187,7 +188,7 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
   const missingKeys = providers.length === 0 && targets.length > 0;
 
   if (opts.mode === "action") {
-    const md = renderMarkdown(runResult);
+    const md = renderMarkdown(runResult, { id: opts.commentId });
     appendSummary(md);
     setOutput("results-file", path.resolve(opts.output));
     setOutput("failed", String(failed));
@@ -195,7 +196,7 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
     const pr = prNumberFromEvent(env);
     if (opts.comment && pr && opts.token && env.GITHUB_REPOSITORY) {
       try {
-        await upsertPrComment({ token: opts.token, repo: env.GITHUB_REPOSITORY, prNumber: pr, body: md, apiUrl: env.GITHUB_API_URL });
+        await upsertPrComment({ token: opts.token, repo: env.GITHUB_REPOSITORY, prNumber: pr, body: md, id: opts.commentId, apiUrl: env.GITHUB_API_URL });
       } catch (err) {
         console.log(`::warning::Could not post the PR comment: ${err.message}`);
       }

@@ -1,12 +1,12 @@
 import { pct } from "./runner.js";
 
-export const COMMENT_MARKER = "<!-- skillops-eval -->";
+export const commentMarker = (id = "") => (id ? `<!-- skillops-eval:${id} -->` : "<!-- skillops-eval -->");
 
 const signed = (d) => (d == null ? "" : `${d >= 0 ? "+" : ""}${Math.round(d * 100)} pts`);
 
 /** Markdown report for the PR comment and the job summary. */
-export function renderMarkdown(run) {
-  const lines = [COMMENT_MARKER, "## SkillOps eval results", ""];
+export function renderMarkdown(run, { id = "" } = {}) {
+  const lines = [commentMarker(id), `## SkillOps eval results${id ? ` (${id})` : ""}`, ""];
   const failing = run.rows.filter((r) => !r.verdict.ok);
   lines.push(
     failing.length

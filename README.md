@@ -153,6 +153,7 @@ Put cases in `evals.yaml` (or `evals.yml`, `evals.json`, or any YAML/JSON files 
 | `anthropic-api-key`, `openai-api-key`, `gemini-api-key` | | Keys per provider; models without a key are skipped with a note |
 | `openai-base-url` | | Any OpenAI-compatible endpoint (OpenRouter, vLLM, a gateway) |
 | `comment` | `true` | Post/update the PR comment |
+| `comment-id` | | Separate comment per step, when a workflow runs the Action more than once |
 | `fail-on-missing-keys` | `false` | Fail instead of warn when no model could run |
 
 Outputs: `passed`, `failed`, `results-file`.
@@ -181,6 +182,10 @@ npm test          # unit tests, no network
 npm run demo      # runs the examples on the offline mock model
 npm run build     # bundles to dist/index.js (commit it; the Action runs from dist/)
 ```
+
+Releases: bump `version` in `package.json` and merge to main. The Release workflow tags `vX.Y.Z`, publishes the GitHub release and moves the major tag (`v0`).
+
+Live evals: add a `GEMINI_API_KEY` repository secret and the Live evals workflow runs the examples on Gemini on every push to main and on pull requests.
 
 ## Roadmap
 

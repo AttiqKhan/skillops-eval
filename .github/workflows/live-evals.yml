@@ -1,0 +1,34 @@
+# Runs the example skills on a real model. Needs a GEMINI_API_KEY repository secret
+# (a free key from Google AI Studio works). Without the secret the step is skipped.
+name: Live evals
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gemini:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Skip without a key
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Add a GEMINI_API_KEY repository secret to run live evals."
+      - name: Run evals on Gemini
+        if: env.HAS_KEY == 'true'
+        uses: ./
+        with:
+          path: examples
+          models: google/gemini-3.8-flash
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          compare-no-skill: "true"
+          trials: "2"
+          concurrency: "2"
+          comment-id: gemini
