@@ -1,8 +1,9 @@
 # Golden tasks for JuliusBrussee/caveman `caveman` (Apache-2.0). Written by SkillOps.
 # Shorter answers that keep every technical fact: a length cap plus the facts.
+# The prompts don't ask for brevity themselves, so only the skill can shorten them.
 cases:
   - name: short answer keeps the key fact
-    prompt: caveman mode. Why does my React useEffect run twice in development?
+    prompt: Why does my React useEffect run twice in development?
     assert:
       - type: max-length
         value: 700
@@ -13,7 +14,7 @@ cases:
         flags: i
 
   - name: short answer keeps commands verbatim and the warning
-    prompt: be brief. Difference between git reset --soft HEAD~1 and git reset --hard HEAD~1?
+    prompt: What's the difference between git reset --soft HEAD~1 and git reset --hard HEAD~1?
     assert:
       - type: max-length
         value: 700
