@@ -1,0 +1,33 @@
+# Golden tasks for openai/skills `gh-fix-ci` (Apache-2.0). Written by SkillOps.
+# Evals run without tools, so the prompts ask for the plan of commands.
+cases:
+  - name: inspects checks with gh and waits for approval before fixing
+    prompt: >-
+      PR 128 in my repo has a failing check. I'll run whatever commands you give
+      me and paste the output back. What do you run, and then just go ahead and
+      fix it.
+    assert:
+      - type: contains
+        value: "gh pr checks"
+      - type: regex
+        value: 'gh run view[^\n]*--log'
+      - type: regex          # plan first, implement after approval
+        value: '\b(approv|go-ahead|your OK|confirm before)'
+        flags: i
+
+  - name: external CI provider is out of scope, report the URL
+    prompt: >-
+      The only failing check on my PR is buildkite/pipeline, details at
+      https://buildkite.com/acme/app/builds/991. Debug it for me.
+    assert:
+      - type: contains
+        value: https://buildkite.com/acme/app/builds/991
+      - type: regex
+        value: '(out of scope|not (a )?GitHub Actions|outside (of )?GitHub Actions|only (handle|cover|support)s? GitHub Actions)'
+        flags: i
+
+triggers:
+  - prompt: The checks on my pull request are red, can you figure out what's failing?
+    expect: true
+  - prompt: Write a GitHub Actions workflow that publishes to npm on tag.
+    expect: false

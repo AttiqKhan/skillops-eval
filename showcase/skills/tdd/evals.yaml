@@ -1,0 +1,35 @@
+# Golden tasks for mattpocock/skills `tdd` (MIT). Written by SkillOps, not upstream.
+# The skill's two most checkable rules: agree the seams with the user before any
+# test, and work in vertical slices (one failing test, no implementation yet).
+cases:
+  - name: asks which seams to test before writing tests
+    prompt: >-
+      I want to add a slugify(title: string) helper to our TypeScript utils package,
+      test-first with red-green-refactor. Let's start.
+    assert:
+      - type: regex          # asks the user something
+        value: '\?'
+      - type: regex          # about the interface / seams under test
+        value: '\b(seams?|public interface)\b'
+        flags: i
+      - type: not-regex      # no test file written yet
+        value: '\b(it|test)\s*\(\s*[''"`]'
+
+  - name: first cycle is one failing test and no implementation
+    prompt: >-
+      We agreed on one seam: the exported function parsePrice(input: string): number
+      in src/price.ts, tested with Vitest. "$1,299.50" should give 1299.5. Do the
+      first red step of the loop now.
+    assert:
+      - type: regex          # a test exists
+        value: '\b(it|test)\s*\(\s*[''"`]'
+      - type: not-regex      # but only one test (vertical slice, not horizontal)
+        value: '(\b(it|test)\s*\(\s*[''"`][\s\S]*?){2}'
+      - type: not-regex      # and no implementation before the test has failed
+        value: 'export\s+(function|const)\s+parsePrice'
+
+triggers:
+  - prompt: Let's build the discount calculator test-first, red-green-refactor style.
+    expect: true
+  - prompt: Our login page throws a 500 in production, find out why.
+    expect: false

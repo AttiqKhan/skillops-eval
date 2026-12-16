@@ -1,0 +1,35 @@
+# Golden tasks for anthropics/skills `xlsx` (Apache-2.0). Written by SkillOps.
+cases:
+  - name: projection keeps the growth rate in an input cell
+    prompt: >-
+      Write openpyxl code for forecast.xlsx: a 3-year revenue projection starting
+      at $1,200,000 in year 1 and growing 15% a year.
+    assert:
+      - type: not-regex      # growth is not hardcoded into the formulas
+        value: '\*\s*\(?\s*1\.15|\*\s*115%'
+      - type: regex          # formulas reference the assumption cell absolutely
+        value: '=[^"''\n]*\$[A-Z]+\$\d+'
+      - type: contains       # recalculates so the file has values
+        value: recalc.py
+      - type: icontains      # hardcoded inputs in blue
+        value: 0000FF
+
+  - name: lookup uses INDEX/MATCH and quotes the sheet name
+    prompt: >-
+      In orders.xlsx, column A of sheet Orders has SKUs. Write openpyxl code that
+      fills column C with each SKU's price looked up from the sheet named
+      Price List (column A is SKU, column B is price).
+    assert:
+      - type: contains
+        value: ["INDEX(", "MATCH("]
+      - type: contains       # a sheet name with a space must be quoted
+        value: "'Price List'!"
+      - type: not-regex      # no XLOOKUP written into a cell
+        value: '[''"]=\s*(_xlfn\.)?XLOOKUP'
+        flags: i
+
+triggers:
+  - prompt: Clean up the messy headers in sales_q3.xlsx and add a totals row.
+    expect: true
+  - prompt: Extract the text from this scanned PDF contract.
+    expect: false
