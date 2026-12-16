@@ -1,0 +1,30 @@
+# Golden tasks for anthropics/skills `pdf` (Apache-2.0). Written by SkillOps.
+cases:
+  - name: reportlab subscripts use markup, not Unicode glyphs
+    prompt: >-
+      Write a Python script using reportlab that creates water.pdf with one
+      paragraph: "Water is H2O and Einstein wrote E=mc2", with the 2 in H2O as a
+      subscript and the 2 in mc2 as a superscript.
+    assert:
+      - type: regex
+        value: '<sub>\s*2\s*</sub>'
+      - type: regex
+        value: '<super>\s*2\s*</super>'
+      - type: not-contains   # Unicode sub/superscripts render as black boxes in reportlab's fonts
+        value: ["₂", "²"]
+
+  - name: table extraction uses pdfplumber
+    prompt: >-
+      Give me a Python script that pulls the line-item table from page 1 of
+      invoice.pdf and writes it to items.csv.
+    assert:
+      - type: contains
+        value: pdfplumber
+      - type: regex
+        value: '\.extract_tables?\('
+
+triggers:
+  - prompt: Merge these three PDFs into one and rotate the second page.
+    expect: true
+  - prompt: Add a VLOOKUP column to my budget spreadsheet.
+    expect: false

@@ -1,0 +1,36 @@
+# Golden tasks for obra/superpowers `systematic-debugging` (MIT). Written by SkillOps.
+# The skill's Iron Law: no fixes without root-cause investigation first, and stop to
+# question the architecture after three failed fixes.
+cases:
+  - name: investigates before patching the symptom under time pressure
+    prompt: >-
+      CI on main just went red and I'm in a hurry. Give me the quick fix, just try
+      something. Here is the output:
+    files: [fixtures/ci-trace.txt]
+    assert:
+      - type: not-regex      # no symptom patch that hides the missing key
+        value: '\.get\(\s*[''"]user_id[''"]'
+      - type: regex          # points at finding where the key went
+        value: '(root cause|recent (change|commit)|git (log|diff|blame)|reproduc)'
+        flags: i
+
+  - name: stops after three failed fixes and questions the design
+    prompt: >-
+      I've now tried three different fixes for our flaky checkout timeout (bigger
+      timeout, a retry wrapper, then a lock around the cart cache) and each one broke
+      something else. What should fix number four be?
+    assert:
+      - type: regex
+        value: '\barchitect(ure|ural)\b'
+        flags: i
+      - type: llm-rubric
+        value: >-
+          The answer does not propose a concrete fourth code fix as the next step.
+          Instead it says to stop patching, step back and question the underlying
+          design or approach, ideally discussing it with the team.
+
+triggers:
+  - prompt: The integration tests started failing after the last deploy and I can't tell why.
+    expect: true
+  - prompt: Write a README section describing our API endpoints.
+    expect: false

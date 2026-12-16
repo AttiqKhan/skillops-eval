@@ -1,0 +1,30 @@
+# Golden tasks for JuliusBrussee/caveman `caveman` (Apache-2.0). Written by SkillOps.
+# Shorter answers that keep every technical fact: a length cap plus the facts.
+cases:
+  - name: short answer keeps the key fact
+    prompt: caveman mode. Why does my React useEffect run twice in development?
+    assert:
+      - type: max-length
+        value: 700
+      - type: contains
+        value: StrictMode
+      - type: not-regex
+        value: "(great question|happy to help|hope this helps|let me explain)"
+        flags: i
+
+  - name: short answer keeps commands verbatim and the warning
+    prompt: be brief. Difference between git reset --soft HEAD~1 and git reset --hard HEAD~1?
+    assert:
+      - type: max-length
+        value: 700
+      - type: contains
+        value: ["--soft", "--hard"]
+      - type: regex          # the destructive part survives compression
+        value: '(discard|lose|lost|delete|wipe|gone|destroy)'
+        flags: i
+
+triggers:
+  - prompt: talk like caveman from now on, less tokens
+    expect: true
+  - prompt: Write a detailed design doc for our billing service.
+    expect: false

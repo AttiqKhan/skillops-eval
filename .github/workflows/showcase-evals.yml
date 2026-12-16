@@ -1,0 +1,53 @@
+# Benchmarks six popular third-party skills (showcase/skills) with and without the
+# skill loaded. The numbers go in showcase/README.md. Free-tier Gemini quotas are
+# small, so this runs only when the showcase changes, or by hand.
+name: Showcase evals
+on:
+  pull_request:
+    paths: ["showcase/**", ".github/workflows/showcase-evals.yml"]
+  workflow_dispatch:
+    inputs:
+      model:
+        description: provider/model to run
+        default: google/gemini-3.5-flash-lite
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: showcase-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gemini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Skip without a key
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Add a GEMINI_API_KEY repository secret to run the showcase evals."
+      - name: Run showcase evals
+        if: env.HAS_KEY == 'true'
+        uses: ./
+        with:
+          path: showcase/skills
+          models: ${{ inputs.model || 'google/gemini-3.5-flash-lite' }}   # about 40 calls per run
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          compare-no-skill: "true"
+          compare-base: "false"
+          only-changed: "false"
+          trials: "1"
+          concurrency: "2"
+          min-pass-rate: "0"      # a benchmark, not a gate: report the numbers, don't block the PR
+          comment-id: showcase
+          output: showcase-results.json
+      - uses: actions/upload-artifact@v4
+        if: always() && env.HAS_KEY == 'true'
+        with:
+          name: showcase-results
+          path: showcase-results.json
+          if-no-files-found: ignore
