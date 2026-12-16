@@ -4,7 +4,7 @@
 name: Showcase evals
 on:
   pull_request:
-    paths: ["showcase/**", ".github/workflows/showcase-evals.yml"]
+    paths: ["showcase/skills/**"]   # skills and evals, not the README
   workflow_dispatch:
     inputs:
       model:
